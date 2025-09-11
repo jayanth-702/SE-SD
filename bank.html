@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Banking App</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0; padding: 0;
+      background: url('https://img.freepik.com/free-photo/money-background-business-concept_1232-3447.jpg') no-repeat center center fixed;
+      background-size: cover;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(to right, #002b80, #00aaff);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 2em;
+      font-weight: bold;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 30px auto;
+      padding: 20px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .cards { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+    .card {
+      flex: 1; min-width: 250px;
+      padding: 20px; border-radius: 12px; color: white;
+      font-weight: bold; box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+    }
+    .savings { background: linear-gradient(135deg, #00c6ff, #0072ff); }
+    .fd { background: linear-gradient(135deg, #ff9966, #ff5e62); }
+    .assets { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+    .balance { font-size: 1.6em; margin-top: 10px; }
+    .section { margin-bottom: 25px; padding: 20px; border-radius: 12px; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+    h2 { margin-top: 0; color: #004aad; }
+    form { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1em; }
+    button {
+      padding: 10px 20px; background: linear-gradient(135deg, #004aad, #00aaff);
+      color: white; border: none; border-radius: 6px;
+      cursor: pointer; font-weight: bold;
+    }
+    button:hover { background: linear-gradient(135deg, #002b80, #0072ff); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f0f4ff; color: #004aad; }
+    ul { margin: 0; padding-left: 20px; }
+    li { padding: 6px 0; border-bottom: 1px solid #eee; }
+  </style>
+</head>
+<body>
+  <header>💳 Smart Banking Dashboard</header>
+  <div class="container">
+    <!-- Balances -->
+    <div class="cards">
+      <div class="card savings">
+        <h2>Savings Account</h2>
+        <p class="balance" id="savingsBalance">₹0</p>
+      </div>
+      <div class="card fd">
+        <h2>Fixed Deposit</h2>
+        <p class="balance" id="fdBalance">₹0</p>
+      </div>
+      <div class="card assets">
+        <h2>Total Assets</h2>
+        <p class="balance" id="totalAssets">₹0</p>
+      </div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="section">
+      <h2>Transactions</h2>
+      <form onsubmit="deposit(event)">
+        <input type="number" id="depositAmount" placeholder="Deposit Amount (₹)" required>
+        <button type="submit">Deposit</button>
+      </form>
+      <form onsubmit="withdraw(event)">
+        <input type="number" id="withdrawAmount" placeholder="Withdraw Amount (₹)" required>
+        <button type="submit">Withdraw</button>
+      </form>
+    </div>
+
+    <!-- History -->
+    <div class="section">
+      <h2>Transaction History</h2>
+      <table>
+        <thead><tr><th>Type</th><th>Amount</th><th>Details</th></tr></thead>
+        <tbody id="historyTable"></tbody>
+      </table>
+    </div>
+
+    <!-- Notifications -->
+    <div class="section">
+      <h2>Notifications</h2>
+      <ul id="notificationsList"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Customer Observer
+    class Customer {
+      constructor(name) { this.name = name; this.notifications = []; }
+      update(msg) {
+        this.notifications.push(`🔔 ${this.name}: ${msg}`);
+        renderNotifications();
+      }
+    }
+
+    // Bank Account
+    class Account {
+      constructor(balance = 0) { this.balance = balance; this.observers = []; }
+      addObserver(obs) { this.observers.push(obs); }
+      notify(msg) { this.observers.forEach(o => o.update(msg)); }
+      deposit(amount) {
+        this.balance += amount;
+        this.notify(`Deposited ₹${amount}. Balance: ₹${this.balance}`);
+      }
+      withdraw(amount) {
+        if (amount > this.balance) {
+          this.notify(`Withdrawal of ₹${amount} failed! Insufficient funds.`);
+          return false;
+        }
+        this.balance -= amount;
+        this.notify(`Withdrew ₹${amount}. Balance: ₹${this.balance}`);
+        return true;
+      }
+    }
+
+    // Setup
+    const c1 = new Customer("Alice"), c2 = new Customer("Bob");
+    const savings = new Account(1000);
+    const fd = new Account(5000);
+    savings.addObserver(c1); savings.addObserver(c2);
+    fd.addObserver(c1);
+
+    // UI Updates
+    function updateUI() {
+      document.getElementById("savingsBalance").innerText = "₹" + savings.balance;
+      document.getElementById("fdBalance").innerText = "₹" + fd.balance;
+      document.getElementById("totalAssets").innerText = "₹" + (savings.balance + fd.balance);
+    }
+    function renderNotifications() {
+      document.getElementById("notificationsList").innerHTML =
+        [...c1.notifications, ...c2.notifications].map(n => `<li>${n}</li>`).join("");
+    }
+    function addHistory(type, amt, details) {
+      document.getElementById("historyTable").innerHTML += `<tr><td>${type}</td><td>₹${amt}</td><td>${details}</td></tr>`;
+    }
+
+    // Actions
+    function deposit(e) {
+      e.preventDefault();
+      const amt = parseInt(document.getElementById("depositAmount").value);
+      savings.deposit(amt);
+      addHistory("Deposit", amt, "Deposited to Savings");
+      updateUI();
+      document.getElementById("depositAmount").value = "";
+    }
+    function withdraw(e) {
+      e.preventDefault();
+      const amt = parseInt(document.getElementById("withdrawAmount").value);
+      if (savings.withdraw(amt)) {
+        addHistory("Withdraw", amt, "Withdrawn from Savings");
+      }
+      updateUI();
+      document.getElementById("withdrawAmount").value = "";
+    }
+
+    updateUI(); // Initial
+  </script>
+</body>
+</html>
